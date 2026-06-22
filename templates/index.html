@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Subir encuesta{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="badge">Flask + Python</span>
+  <h1>Analizador de encuestas Likert</h1>
+  <p>Sube el archivo CSV exportado desde Google Forms. El sistema convertirá a cada estudiante en un vector, calculará estadísticos, PCA y un campo vectorial basado en el gradiente de satisfacción y permanencia.</p>
+</section>
+
+<section class="card upload-card">
+  <form action="{{ url_for('analizar_archivo') }}" method="post" enctype="multipart/form-data">
+    <label class="file-zone" for="archivo">
+      <strong>Selecciona tu archivo CSV</strong>
+      <span>Formato permitido: .csv · máximo 12 MB</span>
+      <input id="archivo" name="archivo" type="file" accept=".csv,text/csv" required>
+    </label>
+    <button type="submit">Generar análisis</button>
+  </form>
+</section>
+
+<section class="grid">
+  <article class="card"><h2>Vectores</h2><p>Cada estudiante queda representado mediante sus respuestas Likert.</p></article>
+  <article class="card"><h2>PCA</h2><p>Reduce el espacio de muchas variables a dos componentes visualizables.</p></article>
+  <article class="card"><h2>Gradiente</h2><p>Estima la dirección de máximo crecimiento del resultado definido.</p></article>
+</section>
+{% endblock %}

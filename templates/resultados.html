@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Resultados del análisis{% endblock %}
+
+{% block content %}
+
+<section class="hero compact">
+  <span class="badge success">Análisis completado</span>
+  <h1>Resultados del modelo multivariable</h1>
+  <p>Archivo procesado: <strong>{{ nombre_original }}</strong></p>
+</section>
+
+<section class="metrics">
+  <article class="metric">
+    <span>Estudiantes válidos</span>
+    <strong>{{ resumen["n_estudiantes"] }}</strong>
+  </article>
+
+  <article class="metric">
+    <span>Variables Likert</span>
+    <strong>{{ resumen["n_variables"] }}</strong>
+  </article>
+
+  <article class="metric">
+    <span>Dimensión con mayor promedio</span>
+    <strong>{{ resumen["mejor_dimension"].get("Dimensión", "—") }}</strong>
+    <small>{{ resumen["mejor_dimension"].get("Promedio", 0) | round(2) }}</small>
+  </article>
+</section>
+
+
+
+{% if resumen["gradiente"]["disponible"] %}
+
+<section class="card highlight">
+  <div class="section-heading">
+    <div>
+      <span class="badge">Resultado principal</span>
+      <h2>Mayor crecimiento según el gradiente</h2>
+    </div>
+
+    <span class="gradient-value">
+      ‖∇S‖ = {{ resumen["gradiente"]["magnitud"] | round(4) }}
+    </span>
+  </div>
+
+  <p>{{ resumen["gradiente"]["mensaje"] }}</p>
+
+  <div class="formula">
+    ∇S =
+    (
+    {{ resumen["gradiente"]["pc1"] | round(4) }},
+    {{ resumen["gradiente"]["pc2"] | round(4) }}
+    )
+  </div>
+
+  <p>
+    El mayor crecimiento local se encontró aproximadamente en:
+  </p>
+
+  <div class="formula">
+    (PC1, PC2) =
+    (
+    {{ resumen["gradiente"]["punto_pc1"] | round(3) }},
+    {{ resumen["gradiente"]["punto_pc2"] | round(3) }}
+    )
+  </div>
+
+  <p>
+    Valor estimado de la superficie:
+    <strong>{{ resumen["gradiente"]["valor_superficie"] | round(3) }}</strong>
+  </p>
+
+  <h3>Factores que más aportan a esa dirección</h3>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Factor</th>
+          <th>Contribución direccional</th>
+          <th>Sentido</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for fila in resumen["gradiente"]["principales"] %}
+        <tr>
+          <td>{{ fila["Factor"] }}</td>
+          <td>{{ fila["Contribución direccional"] | round(4) }}</td>
+          <td>{{ fila["Sentido"] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="note">
+    Este resultado describe una tendencia local del modelo. No demuestra una
+    relación causal.
+  </p>
+</section>
+
+{% else %}
+
+<section class="card">
+  <h2>Campo vectorial no disponible</h2>
+  <p>{{ resumen["gradiente"]["mensaje"] }}</p>
+  <p>
+    Se necesitan al menos cinco estudiantes válidos para ejecutar PCA y estimar
+    una superficie con gradiente. Para una interpretación más defendible, deben
+    cargarse las 21 respuestas completas.
+  </p>
+</section>
+
+{% endif %}
+
+{% if "campo_vectorial_gradiente.png" in imagenes %}
+
+<section class="card">
+  <h2>Gráfica del campo vectorial</h2>
+  <p>
+    Cada punto representa a un estudiante. Las flechas muestran la dirección de
+    máximo aumento de la superficie estimada de satisfacción y permanencia.
+  </p>
+
+  <img
+    class="analysis-image"
+    src="{{ url_for(
+      'ver_resultado',
+      identificador=identificador,
+      nombre='campo_vectorial_gradiente.png'
+    ) }}"
+    alt="Campo vectorial calculado mediante el gradiente"
+  >
+
+  <p>
+    <a
+      class="secondary"
+      href="{{ url_for(
+        'descargar_resultado',
+        identificador=identificador,
+        nombre='campo_vectorial_gradiente.png'
+      ) }}"
+    >
+      Descargar gráfica del campo vectorial
+    </a>
+  </p>
+</section>
+
+{% endif %}
+
+<section class="card">
+  <h2>Promedios por dimensión</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Dimensión</th>
+          <th>Promedio</th>
+          <th>Desviación estándar</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for fila in tablas["dimensiones"] %}
+        <tr>
+          <td>{{ fila["Dimensión"] }}</td>
+          <td>{{ fila["Promedio"] }}</td>
+          <td>{{ fila["Desviación estándar"] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if "promedios_por_dimension.png" in imagenes %}
+  <img
+    class="analysis-image"
+    src="{{ url_for(
+      'ver_resultado',
+      identificador=identificador,
+      nombre='promedios_por_dimension.png'
+    ) }}"
+    alt="Promedios por dimensión"
+  >
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Factores individuales</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ítem</th>
+          <th>Promedio</th>
+          <th>Desviación</th>
+          <th>Mínimo</th>
+          <th>Máximo</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for fila in tablas["items"] %}
+        <tr>
+          <td>{{ fila["Ítem"] }}</td>
+          <td>{{ fila["Promedio"] }}</td>
+          <td>{{ fila["Desviación estándar"] }}</td>
+          <td>{{ fila["Mínimo"] }}</td>
+          <td>{{ fila["Máximo"] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if "promedios_por_item.png" in imagenes %}
+  <img
+    class="analysis-image"
+    src="{{ url_for(
+      'ver_resultado',
+      identificador=identificador,
+      nombre='promedios_por_item.png'
+    ) }}"
+    alt="Promedios por ítem"
+  >
+  {% endif %}
+</section>
+
+<section class="card two-columns">
+  <div>
+    <h2>Confiabilidad por dimensión</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Dimensión</th>
+            <th>Número de ítems</th>
+            <th>Alfa de Cronbach</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for fila in tablas["cronbach"] %}
+          <tr>
+            <td>{{ fila["Dimensión"] }}</td>
+            <td>{{ fila["Número de ítems"] }}</td>
+            <td>{{ fila["Alfa de Cronbach"] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <h2>Resumen del PCA</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Métrica</th>
+            <th>Valor</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for fila in tablas["pca"] %}
+          <tr>
+            <td>{{ fila["Métrica"] }}</td>
+            <td>{{ fila["Valor"] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{% if "pareto_factores.png" in imagenes %}
+<section class="card">
+  <h2>Diagrama de Pareto</h2>
+
+  <img
+    class="analysis-image"
+    src="{{ url_for(
+      'ver_resultado',
+      identificador=identificador,
+      nombre='pareto_factores.png'
+    ) }}"
+    alt="Diagrama de Pareto"
+  >
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Descargas</h2>
+  <p>
+    Puedes descargar el Excel completo y cada gráfica generada por el análisis.
+  </p>
+
+  <div class="downloads">
+    {% for archivo in archivos %}
+    <a
+      class="download"
+      href="{{ url_for(
+        'descargar_resultado',
+        identificador=identificador,
+        nombre=archivo
+      ) }}"
+    >
+      <span>{{ archivo }}</span>
+      <strong>Descargar</strong>
+    </a>
+    {% endfor %}
+  </div>
+
+  <a class="secondary" href="{{ url_for('index') }}">
+    Analizar otro archivo
+  </a>
+</section>
+
+{% endblock %}
